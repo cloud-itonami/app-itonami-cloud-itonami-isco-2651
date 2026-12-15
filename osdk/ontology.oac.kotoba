@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-2651
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.visualartmangastudio.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-2651")
+  (:iri-base "https://itonami.cloud/ns/visual-art-manga-studio#")
+
+  (class :visual-art-manga-studio/MangaStudio
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/studioName :visual-art-manga-studio/iscoCode :visual-art-manga-studio/licenseType :visual-art-manga-studio/roboticsEnabled :visual-art-manga-studio/foundedAt])
+    (:invariant "The governor never dispatches hardware itself; :high and :safety-critical actions require human sign-off before execution.")
+    (:meaning "independent-governor"))
+
+  (class :visual-art-manga-studio/Storyboard
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/title :visual-art-manga-studio/sceneCount :visual-art-manga-studio/draftStatus :visual-art-manga-studio/lastModifiedAt])
+    (:invariant "The actor proposes actions to the governor but cannot unilaterally execute gated operations.")
+    (:meaning "proposing-actor"))
+
+  (class :visual-art-manga-studio/MangaPage
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/pageNumber :visual-art-manga-studio/panelCount :visual-art-manga-studio/renderEngine :visual-art-manga-studio/isPrintReady])
+    (:invariant "Delivered 原稿 (genko) documents must conform to the genko document-model node-type vocabulary defined by kami-genko.")
+    (:meaning "validation-vocabulary"))
+
+  (class :visual-art-manga-studio/CharacterDesign
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/characterName :visual-art-manga-studio/designVersion :visual-art-manga-studio/referenceLicenseVerified])
+    (:invariant "No physical proof print or scan may proceed without a valid PrintProofRecord and governor approval.")
+    (:meaning "robotics-safety-check"))
+
+  (class :visual-art-manga-studio/ArtworkLicense
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/licenseId :visual-art-manga-studio/licenseScope :visual-art-manga-studio/expiryDate :visual-art-manga-studio/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A licensing record governing the use, reproduction, or distribution of an artwork or page."))
+
+  (class :visual-art-manga-studio/PrintProofRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:visual-art-manga-studio/DomainGovernedArtifact])
+    (:primary-key :visual-art-manga-studio/entityId)
+    (:required [:visual-art-manga-studio/entityId :visual-art-manga-studio/proofType :visual-art-manga-studio/robotId :visual-art-manga-studio/qualityScore :visual-art-manga-studio/completedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A record of a physical proof print or original-art scan performed by the studio robot."))
+
+  (relation :visual-art-manga-studio/studioOwnsStoryboard
+    (:from :visual-art-manga-studio/MangaStudio)
+    (:to :visual-art-manga-studio/Storyboard)
+    (:foreign-key :visual-art-manga-studio/entityId))
+
+  (relation :visual-art-manga-studio/storyboardContainsPage
+    (:from :visual-art-manga-studio/Storyboard)
+    (:to :visual-art-manga-studio/MangaPage)
+    (:foreign-key :visual-art-manga-studio/entityId))
+
+  (relation :visual-art-manga-studio/pageFeaturesCharacter
+    (:from :visual-art-manga-studio/MangaPage)
+    (:to :visual-art-manga-studio/CharacterDesign)
+    (:foreign-key :visual-art-manga-studio/entityId))
+
+  (relation :visual-art-manga-studio/pageCoveredByLicense
+    (:from :visual-art-manga-studio/MangaPage)
+    (:to :visual-art-manga-studio/ArtworkLicense)
+    (:foreign-key :visual-art-manga-studio/entityId))
+
+  (relation :visual-art-manga-studio/studioProducesProof
+    (:from :visual-art-manga-studio/MangaStudio)
+    (:to :visual-art-manga-studio/PrintProofRecord)
+    (:foreign-key :visual-art-manga-studio/entityId))
+
+  (action :visual-art-manga-studio/approve-storyboard-draft
+    (:target :visual-art-manga-studio/Storyboard)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Moves a storyboard from draft status to review or approved, gated by the Visual Art Governor."))
+
+  (action :visual-art-manga-studio/verify-character-reference-license
+    (:target :visual-art-manga-studio/CharacterDesign)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Sets referenceLicenseVerified to true after confirming that copyrighted references are properly licensed. Requires human sign-off for safety-critical cases."))
+
+  (action :visual-art-manga-studio/dispatch-robot-print-proof
+    (:target :visual-art-manga-studio/PrintProofRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new print proof record and dispatches the print-and-scan robot to produce a physical proof."))
+
+  (action :visual-art-manga-studio/activate-artwork-license
+    (:target :visual-art-manga-studio/ArtworkLicense)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks an artwork license as active, enabling use of the associated page or character design."))
+
+  (action :visual-art-manga-studio/mark-page-print-ready
+    (:target :visual-art-manga-studio/MangaPage)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Flags a manga page as print-ready after governor validation of panel layout and render quality."))
+
+)
