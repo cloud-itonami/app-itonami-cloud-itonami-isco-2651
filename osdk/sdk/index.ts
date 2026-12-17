@@ -1,22 +1,16 @@
-export {
-  activateArtworkLicense,
-  approveStoryboardDraft,
-  dispatchRobotPrintProof,
-  markPagePrintReady,
-  verifyCharacterReferenceLicense,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  ArtworkLicense,
-  CharacterDesign,
-  MangaPage,
-  MangaStudio,
-  PrintProofRecord,
-  Storyboard,
+  RepositoryAnchor,
+  Isco2651ConceptNode,
+  Isco2651CrosswalkEdge,
+  Isco2651Receipt,
+  Isco2651SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';

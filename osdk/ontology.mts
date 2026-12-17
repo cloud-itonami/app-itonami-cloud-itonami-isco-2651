@@ -1,7 +1,12 @@
 import {
+  type InterfaceType,
+  type ObjectType,
+  OntologyEntityTypeEnum,
   defineCreateObjectAction,
   defineLink,
   defineObject,
+  importOntologyEntity,
+  importSharedPropertyType,
 } from "@osdk/maker";
 
 const str = () => ({ type: "string" as const });
@@ -29,285 +34,327 @@ const reqChoice = (values: readonly string[]) => ({
   allowedValues: oneOf(values),
 });
 
-// Governance shell: west-manifest gov/DomainGovernedArtifact from ./governance-core.mts (codex:awai-network-oac-wave4),
-// instead of a per-repository copy.
-import {
-  domainGovernedArtifact,
-  governedInterfaceMapping,
-  sptEgressPermitted,
-  sptExecutionMode,
-  sptGovernanceStatus,
-  sptValidationDigest,
-} from "./governance-core.mts";
+// Canonical SharedPropertyTypes imported from com-junkawasaki/west-manifest governance-core (zero local duplication)
+export const sptValidationDigest = importSharedPropertyType({
+  apiName: "validationDigest",
+  packageName: "gov",
+  typeHint: "string",
+});
+export const sptExecutionMode = importSharedPropertyType({
+  apiName: "executionMode",
+  packageName: "gov",
+  typeHint: "string",
+});
+export const sptEgressPermitted = importSharedPropertyType({
+  apiName: "egressPermitted",
+  packageName: "gov",
+  typeHint: "boolean",
+});
+export const sptGovernanceStatus = importSharedPropertyType({
+  apiName: "governanceStatus",
+  packageName: "gov",
+  typeHint: "string",
+});
 
-export { domainGovernedArtifact, sptEgressPermitted, sptExecutionMode, sptGovernanceStatus, sptValidationDigest };
+// Canonical InterfaceType imported from west-manifest.governance-core
+export const extDomainGovernedArtifact = {
+  __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+  apiName: "gov.DomainGovernedArtifact",
+  displayMetadata: {
+    displayName: "DomainGovernedArtifact",
+    description: "Canonical governed artifact interface imported from west-manifest governance-core.",
+  },
+  status: { type: "active" as const },
+  extendsInterfaces: [],
+  links: [],
+  propertiesV2: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+  propertiesV3: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+} as const;
+importOntologyEntity(extDomainGovernedArtifact as unknown as Parameters<typeof importOntologyEntity>[0]);
 
-const interfaceMapping = governedInterfaceMapping;
+// Canonical parent ObjectTypes imported for cross-ontology defineLink
+export const extRepositoryAnchor = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "gov.RepositoryAnchor",
+  displayName: "Repository Anchor",
+  pluralDisplayName: "Repository Anchors",
+  primaryKeyPropertyApiName: "repoId",
+  titlePropertyApiName: "repoId",
+  properties: [
+    { apiName: "repoId", type: "string", displayName: "Repository ID" },
+    { apiName: "org", type: "string", displayName: "Owned Organization" },
+    { apiName: "verificationState", type: "string", displayName: "Verification State" },
+  ],
+} as const;
+importOntologyEntity(extRepositoryAnchor as unknown as Parameters<typeof importOntologyEntity>[0]);
 
-export const objMangaStudio = defineObject({
-  apiName: "MangaStudio",
-  displayName: "Manga Studio",
-  pluralDisplayName: "Manga Studios",
-  description: "An independent visual art or manga studio entity that owns storyboards, pages, characters, and licensing records.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
+export const extCanonicalParent = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "oac.BunruiTaikeiScheme",
+  displayName: "Bunrui Taikei Scheme",
+  pluralDisplayName: "Bunrui Taikei Schemes",
+  primaryKeyPropertyApiName: "schemeId",
+  titlePropertyApiName: "schemeId",
+  properties: [
+    { apiName: "schemeId", type: "string", displayName: "Canonical Parent ID" },
+    { apiName: "canonicalCode", type: "string", displayName: "Canonical Code" },
+  ],
+} as const;
+importOntologyEntity(extCanonicalParent as unknown as Parameters<typeof importOntologyEntity>[0]);
+
+const interfaceMapping = [
+  {
+    implements: extDomainGovernedArtifact as unknown as InterfaceType,
+    propertyMapping: [
+      { interfaceProperty: "gov.validationDigest", mapsTo: "validationDigest" },
+      { interfaceProperty: "gov.executionMode", mapsTo: "executionMode" },
+      { interfaceProperty: "gov.egressPermitted", mapsTo: "egressPermitted" },
+      { interfaceProperty: "gov.governanceStatus", mapsTo: "governanceStatus" },
+    ],
+  },
+];
+
+export const objIsco2651SchemeEntry = defineObject({
+  apiName: "Isco2651SchemeEntry",
+  displayName: "ISCO-2651 Scheme Entry",
+  pluralDisplayName: "ISCO-2651 Scheme Entrys",
+  description: "Confirmed canonical scheme entry aligned to oac.BunruiTaikeiScheme (ISCO-2651).",
+  primaryKeyPropertyApiName: "schemeEntryId",
+  titlePropertyApiName: "schemeEntryId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    entityId: str(),
-    studioName: str(),
-    iscoCode: str(),
-    licenseType: str(),
-    roboticsEnabled: bool(),
-    foundedAt: ts(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    schemeEntryId: str(),
+    schemeCode: str(),
+    canonicalParentScheme: str(),
+    codebookDigest: str(),
+    revisionLabel: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objStoryboard = defineObject({
-  apiName: "Storyboard",
-  displayName: "Storyboard",
-  pluralDisplayName: "Storyboards",
-  description: "A narrative planning document containing ordered scenes and panel layouts for a manga or illustration project.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
+export const objIsco2651ConceptNode = defineObject({
+  apiName: "Isco2651ConceptNode",
+  displayName: "ISCO-2651 Concept Node",
+  pluralDisplayName: "ISCO-2651 Concept Nodes",
+  description: "Deterministic classification node implementing oac.ShokugyoGyoseiBunrui.",
+  primaryKeyPropertyApiName: "conceptNodeId",
+  titlePropertyApiName: "conceptNodeId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    entityId: str(),
-    title: str(),
-    sceneCount: int(),
-    draftStatus: str(),
-    lastModifiedAt: ts(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    conceptNodeId: str(),
+    classificationCode: str(),
+    canonicalLabel: str(),
+    hierarchyDepth: int(),
+    parentConceptCode: str(),
+    schemeEntryId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objMangaPage = defineObject({
-  apiName: "MangaPage",
-  displayName: "Manga Page",
-  pluralDisplayName: "Manga Pages",
-  description: "A single page of manga artwork containing panels, speech bubbles, and rendered art.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
+export const objIsco2651CrosswalkEdge = defineObject({
+  apiName: "Isco2651CrosswalkEdge",
+  displayName: "ISCO-2651 Crosswalk Edge",
+  pluralDisplayName: "ISCO-2651 Crosswalk Edges",
+  description: "Deterministic typed crosswalk link connecting ISCO-2651 concepts to external registries.",
+  primaryKeyPropertyApiName: "crosswalkEdgeId",
+  titlePropertyApiName: "crosswalkEdgeId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    entityId: str(),
-    pageNumber: int(),
-    panelCount: int(),
-    renderEngine: str(),
-    isPrintReady: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    crosswalkEdgeId: str(),
+    targetSchemeCode: str(),
+    targetConceptCode: str(),
+    mappingRelation: str(),
+    conceptNodeId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objCharacterDesign = defineObject({
-  apiName: "CharacterDesign",
-  displayName: "Character Design",
-  pluralDisplayName: "Character Designs",
-  description: "A character sheet or design record for a manga or illustration character.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
+export const objIsco2651Receipt = defineObject({
+  apiName: "Isco2651Receipt",
+  displayName: "ISCO-2651 Yataverse Receipt",
+  pluralDisplayName: "ISCO-2651 Yataverse Receipts",
+  description: "Content-addressed CARv2 / B2 persistence receipt for ISCO-2651.",
+  primaryKeyPropertyApiName: "receiptId",
+  titlePropertyApiName: "receiptId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    entityId: str(),
-    characterName: str(),
-    designVersion: str(),
-    referenceLicenseVerified: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    receiptId: str(),
+    rootCid: str(),
+    storageBackend: str(),
+    verifiedAt: ts(),
+    schemeEntryId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objArtworkLicense = defineObject({
-  apiName: "ArtworkLicense",
-  displayName: "Artwork License",
-  pluralDisplayName: "Artwork Licenses",
-  description: "A licensing record governing the use, reproduction, or distribution of an artwork or page.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
-  implementsInterfaces: interfaceMapping,
-  properties: {
-    entityId: str(),
-    licenseId: str(),
-    licenseScope: str(),
-    expiryDate: ts(),
-    isActive: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
-    createdAt: ts(),
-    updatedAt: ts(),
-  },
-});
-
-export const objPrintProofRecord = defineObject({
-  apiName: "PrintProofRecord",
-  displayName: "Print Proof Record",
-  pluralDisplayName: "Print Proof Records",
-  description: "A record of a physical proof print or original-art scan performed by the studio robot.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
-  implementsInterfaces: interfaceMapping,
-  properties: {
-    entityId: str(),
-    proofType: str(),
-    robotId: str(),
-    qualityScore: dbl(),
-    completedAt: ts(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
-    createdAt: ts(),
-    updatedAt: ts(),
-  },
-});
-
-export const linkStudioOwnsStoryboard = defineLink({
-  apiName: "studioOwnsStoryboard",
+export const linkSchemeToConceptNodes = defineLink({
+  apiName: "schemeToConceptNodes",
   one: {
-    object: objMangaStudio,
+    object: objIsco2651SchemeEntry,
     metadata: {
-      apiName: "storyboards",
-      displayName: "storyboards",
-      pluralDisplayName: "storyboards",
+      apiName: "conceptNodes",
+      displayName: "conceptNodes",
+      pluralDisplayName: "conceptNodes",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objStoryboard,
+    object: objIsco2651ConceptNode,
     metadata: {
-      apiName: "owningStudio",
-      displayName: "owningStudio",
-      pluralDisplayName: "owningStudio",
+      apiName: "schemeEntry",
+      displayName: "schemeEntry",
+      pluralDisplayName: "schemeEntry",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "schemeEntryId",
 });
 
-export const linkStoryboardContainsPage = defineLink({
-  apiName: "storyboardContainsPage",
+export const linkConceptToCrosswalkEdges = defineLink({
+  apiName: "conceptToCrosswalkEdges",
   one: {
-    object: objStoryboard,
+    object: objIsco2651ConceptNode,
     metadata: {
-      apiName: "pages",
-      displayName: "pages",
-      pluralDisplayName: "pages",
+      apiName: "crosswalkEdges",
+      displayName: "crosswalkEdges",
+      pluralDisplayName: "crosswalkEdges",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objMangaPage,
+    object: objIsco2651CrosswalkEdge,
     metadata: {
-      apiName: "parentStoryboard",
-      displayName: "parentStoryboard",
-      pluralDisplayName: "parentStoryboard",
+      apiName: "sourceConcept",
+      displayName: "sourceConcept",
+      pluralDisplayName: "sourceConcept",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "conceptNodeId",
 });
 
-export const linkPageFeaturesCharacter = defineLink({
-  apiName: "pageFeaturesCharacter",
+export const linkSchemeToReceipts = defineLink({
+  apiName: "schemeToReceipts",
   one: {
-    object: objMangaPage,
+    object: objIsco2651SchemeEntry,
     metadata: {
-      apiName: "featuredCharacters",
-      displayName: "featuredCharacters",
-      pluralDisplayName: "featuredCharacters",
+      apiName: "persistenceReceipts",
+      displayName: "persistenceReceipts",
+      pluralDisplayName: "persistenceReceipts",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objCharacterDesign,
+    object: objIsco2651Receipt,
     metadata: {
-      apiName: "appearingOnPage",
-      displayName: "appearingOnPage",
-      pluralDisplayName: "appearingOnPage",
+      apiName: "schemeEntry",
+      displayName: "schemeEntry",
+      pluralDisplayName: "schemeEntry",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "schemeEntryId",
 });
 
-export const linkPageCoveredByLicense = defineLink({
-  apiName: "pageCoveredByLicense",
+export const linkToRepositoryAnchor = defineLink({
+  apiName: "isco2651ToRepositoryAnchor",
   one: {
-    object: objMangaPage,
+    object: extRepositoryAnchor as unknown as ObjectType,
     metadata: {
-      apiName: "applicableLicenses",
-      displayName: "applicableLicenses",
-      pluralDisplayName: "applicableLicenses",
+      apiName: "isco2651GovernedRecords",
+      displayName: "isco2651GovernedRecords",
+      pluralDisplayName: "isco2651GovernedRecords",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objArtworkLicense,
+    object: objIsco2651SchemeEntry,
     metadata: {
-      apiName: "coveredPage",
-      displayName: "coveredPage",
-      pluralDisplayName: "coveredPage",
+      apiName: "repositoryAnchor",
+      displayName: "repositoryAnchor",
+      pluralDisplayName: "repositoryAnchor",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "repositoryAnchorId",
 });
 
-export const linkStudioProducesProof = defineLink({
-  apiName: "studioProducesProof",
+export const linkToCanonicalParent = defineLink({
+  apiName: "isco2651ToCanonicalParent",
   one: {
-    object: objMangaStudio,
+    object: extCanonicalParent as unknown as ObjectType,
     metadata: {
-      apiName: "proofRecords",
-      displayName: "proofRecords",
-      pluralDisplayName: "proofRecords",
+      apiName: "isco2651SchemeItems",
+      displayName: "isco2651SchemeItems",
+      pluralDisplayName: "isco2651SchemeItems",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objPrintProofRecord,
+    object: objIsco2651SchemeEntry,
     metadata: {
-      apiName: "producingStudio",
-      displayName: "producingStudio",
-      pluralDisplayName: "producingStudio",
+      apiName: "canonicalScheme",
+      displayName: "canonicalScheme",
+      pluralDisplayName: "canonicalScheme",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "canonicalTargetId",
 });
 
-export const actionApproveStoryboardDraft = defineCreateObjectAction({
-  objectType: objStoryboard,
-  apiName: "approve-storyboard-draft",
-  displayName: "Approve Storyboard Draft",
-  description: "Moves a storyboard from draft status to review or approved, gated by the Visual Art Governor.",
+export const actionConfirmTaxonomyScheme = defineCreateObjectAction({
+  objectType: objIsco2651SchemeEntry,
+  apiName: "confirm-taxonomy-scheme",
+  displayName: "Confirm Taxonomy Scheme",
+  description: "Confirm ISCO-2651 scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.",
   status: "active",
   parameterConfiguration: {
-    entityId: reqStr(),
-    title: reqStr(),
-    sceneCount: reqInt(),
-    draftStatus: reqStr(),
+    schemeEntryId: reqStr(),
+    schemeCode: reqStr(),
+    canonicalParentScheme: reqStr(),
+    codebookDigest: reqStr(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -316,17 +363,17 @@ export const actionApproveStoryboardDraft = defineCreateObjectAction({
   },
 });
 
-export const actionVerifyCharacterReferenceLicense = defineCreateObjectAction({
-  objectType: objCharacterDesign,
-  apiName: "verify-character-reference-license",
-  displayName: "Verify Character Reference License",
-  description: "Sets referenceLicenseVerified to true after confirming that copyrighted references are properly licensed. Requires human sign-off for safety-critical cases.",
+export const actionRegisterConceptNode = defineCreateObjectAction({
+  objectType: objIsco2651ConceptNode,
+  apiName: "register-concept-node",
+  displayName: "Register Concept Node",
+  description: "Deterministically register a ISCO-2651 concept node from the official codebook.",
   status: "active",
   parameterConfiguration: {
-    entityId: reqStr(),
-    characterName: reqStr(),
-    designVersion: reqStr(),
-    referenceLicenseVerified: reqBool(),
+    conceptNodeId: reqStr(),
+    classificationCode: reqStr(),
+    canonicalLabel: reqStr(),
+    hierarchyDepth: reqInt(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -335,55 +382,17 @@ export const actionVerifyCharacterReferenceLicense = defineCreateObjectAction({
   },
 });
 
-export const actionDispatchRobotPrintProof = defineCreateObjectAction({
-  objectType: objPrintProofRecord,
-  apiName: "dispatch-robot-print-proof",
-  displayName: "Dispatch Robot Print Proof",
-  description: "Creates a new print proof record and dispatches the print-and-scan robot to produce a physical proof.",
+export const actionRecordCrosswalkEdge = defineCreateObjectAction({
+  objectType: objIsco2651CrosswalkEdge,
+  apiName: "record-crosswalk-edge",
+  displayName: "Record Crosswalk Edge",
+  description: "Record a verified crosswalk edge from ISCO-2651.",
   status: "active",
   parameterConfiguration: {
-    entityId: reqStr(),
-    proofType: reqStr(),
-    robotId: reqStr(),
-    qualityScore: reqDbl(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionActivateArtworkLicense = defineCreateObjectAction({
-  objectType: objArtworkLicense,
-  apiName: "activate-artwork-license",
-  displayName: "Activate Artwork License",
-  description: "Marks an artwork license as active, enabling use of the associated page or character design.",
-  status: "active",
-  parameterConfiguration: {
-    entityId: reqStr(),
-    licenseId: reqStr(),
-    licenseScope: reqStr(),
-    expiryDate: reqTs(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionMarkPagePrintReady = defineCreateObjectAction({
-  objectType: objMangaPage,
-  apiName: "mark-page-print-ready",
-  displayName: "Mark Page Print Ready",
-  description: "Flags a manga page as print-ready after governor validation of panel layout and render quality.",
-  status: "active",
-  parameterConfiguration: {
-    entityId: reqStr(),
-    pageNumber: reqInt(),
-    panelCount: reqInt(),
-    renderEngine: reqStr(),
+    crosswalkEdgeId: reqStr(),
+    targetSchemeCode: reqStr(),
+    targetConceptCode: reqStr(),
+    mappingRelation: reqStr(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
